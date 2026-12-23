@@ -6,6 +6,9 @@ No external credentials, network calls or payment/fiscal operations.
 from __future__ import annotations
 
 import re
+import json
+from collections import Counter
+from html import unescape
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
@@ -111,42 +114,38 @@ class TestSiteStructure(unittest.TestCase):
         self.assertIn("Nenhuma cidade listada é automaticamente homologada em produção.", html)
         self.assertIn("A IA não emite nem autoriza notas", html)
 
-    def test_sp_22_municipalities_and_5_capitals_are_exact(self) -> None:
+    def test_national_coverage_matches_pinned_snapshot(self) -> None:
         html = (ROOT / "index.html").read_text(encoding="utf-8")
-        expected = {
-            "Barueri": "3505708", "São Paulo": "3550308",
-            "Campinas": "3509502", "Sorocaba": "3552205",
-            "Guarulhos": "3518800", "Santos": "3548500",
-            "São Caetano do Sul": "3548807", "Jundiaí": "3525904",
-            "Suzano": "3552502", "Santana de Parnaíba": "3547304",
-            "Osasco": "3534401", "Itapevi": "3522505",
-            "Jandira": "3525003", "Mairiporã": "3528502",
-            "Arujá": "3503901", "Louveira": "3527306",
-            "Valinhos": "3556206", "Itu": "3523909",
-            "Salto": "3545209", "Monte Mor": "3531803",
-            "Guarujá": "3518701", "São Vicente": "3551009",
-        }
-        rows = re.findall(
-            r'<li><span class="city-index">\d{2}</span>'
-            r'<span class="city-name">([^<]+)</span><code>(\d{7})</code></li>',
-            html,
-        )
-        self.assertEqual(len(rows), 22)
-        self.assertEqual(dict(rows), expected)
-        pilots = {
-            "MG": ("Belo Horizonte", "3106200"),
-            "RJ": ("Rio de Janeiro", "3304557"),
-            "PR": ("Curitiba", "4106902"),
-            "MT": ("Cuiabá", "5103403"),
-            "MS": ("Campo Grande", "5002704"),
-        }
-        for uf, (city, ibge) in pilots.items():
-            with self.subTest(uf=uf):
-                self.assertIn(f'class="region-uf">{uf}</span>', html)
-                self.assertIn(f"<h3>{city}</h3>", html)
-                self.assertIn(f"IBGE {ibge}", html)
+        snapshot = json.loads((ROOT / "data/nfcore-coverage.json").read_text(encoding="utf-8"))
+        rows = snapshot["municipalities"]
+        self.assertFalse(snapshot["is_runtime_authority"])
+        self.assertEqual(snapshot["groups"], 38)
+        self.assertEqual(len(rows), 298)
+        self.assertEqual(len({m["ibge"] for m in rows}), 298)
+        self.assertEqual(Counter(m["document_status"] for m in rows), {
+            "docs_audited": 128, "docs_ready_audit_pending": 116, "requires_br_network_check": 54,
+        })
+        self.assertEqual({m["uf"] for m in rows if m["document_status"] == "requires_br_network_check"},
+                         set("AC AP DF PI RO RR SP".split()))
+        self.assertEqual(sum(m["uf"] == "SP" for m in rows), 23)
+        self.assertEqual(sum(m["uf"] == "MG" for m in rows), 20)
+        labels = {"docs_audited": "Documentação auditada", "docs_ready_audit_pending": "Aguardando auditoria",
+                  "requires_br_network_check": "Verificação em rede BR pendente"}
+        regions = re.findall(r'<details class="region-card"><summary><span class="region-uf">([A-Z]{2})</span>(.*?)</details>', html, re.S)
+        self.assertEqual(len(regions), 27)
+        self.assertEqual({uf for uf, _ in regions}, {m["uf"] for m in rows})
+        actual = []
+        for uf, region in regions:
+            for ibge, status, name, label, code in re.findall(
+                r'<li data-ibge="(\d{7})" data-status="([a-z_]+)"><span class="city-name">([^<]+) <small[^>]*>([^<]+)</small></span><code>(\d{7})</code></li>', region
+            ):
+                self.assertEqual(ibge, code)
+                self.assertEqual(label, labels[status])
+                actual.append((uf, ibge, unescape(name), status))
+        self.assertEqual(len(actual), 298)
+        self.assertCountEqual(actual, [(m["uf"], m["ibge"], m["municipality"], m["document_status"]) for m in rows])
         self.assertIn("não de emissão liberada", html)
-        self.assertIn("HOMOLOGAÇÃO EXTERNA PENDENTE", html)
+        self.assertIn("não abrange todos os municípios do Brasil", html)
 
     def test_authority_tabs_are_complete_and_interactive(self) -> None:
         html = (ROOT / "index.html").read_text(encoding="utf-8")
