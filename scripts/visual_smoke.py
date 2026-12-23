@@ -72,9 +72,9 @@ def main() -> None:
                         ratio = figure.bounding_box()["width"] / container.bounding_box()["width"]
                         if not 0.68 <= ratio <= 0.72:
                             problems.append(f"chip -30% incorreto: {width}, ratio={ratio:.3f}")
-                        if page.locator(".city-grid .city-name").count() != 22:
-                            problems.append(f"{width}: SP não possui 22 municípios")
-                        if page.locator(".region-card").count() != 6:
+                        if page.locator(".city-grid .city-name").count() != 298:
+                            problems.append(f"{width}: catálogo não possui 298 municípios")
+                        if page.locator(".region-card").count() != 27:
                             problems.append(f"{width}: faltam grupos UF")
                         if page.locator("#flow-tab-3").count() != 1:
                             problems.append(f"{width}: falta aba interativa")
@@ -91,11 +91,11 @@ def main() -> None:
                                 problems.append(f"{width}: teclado não navega pelas abas")
                             page.locator("#flow-tab-1").click()
                         states = page.locator(".region-card")
-                        states.nth(1).locator("summary").click()
-                        if not states.nth(1).evaluate("(n) => n.open"):
+                        states.filter(has=page.locator(".region-uf", has_text="MG")).locator("summary").click()
+                        if not states.filter(has=page.locator(".region-uf", has_text="MG")).evaluate("(n) => n.open"):
                             problems.append(f"{width}: MG não expande")
-                        states.nth(1).locator("summary").click()
-                        if states.nth(1).evaluate("(n) => n.open"):
+                        states.filter(has=page.locator(".region-uf", has_text="MG")).locator("summary").click()
+                        if states.filter(has=page.locator(".region-uf", has_text="MG")).evaluate("(n) => n.open"):
                             problems.append(f"{width}: MG não recolhe")
                         # Plano Pro e os demais cards começam SEM brilho permanente.
                         starter = page.locator(".price-card").first

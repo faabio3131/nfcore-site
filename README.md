@@ -47,3 +47,6 @@ A segunda entrega preserva as quatro páginas estáticas e incorpora:
 
 Os testes incluem contagem e códigos dos 22 municípios, as cinco capitais, fluxo ARIA e cenários visuais interativos em Chromium. O CSS e o JS possuem versão de cache `20261106`.
 
+
+## Cobertura nacional — atualização documental de 22/12/2026
+A seção de cobertura substitui o recorte histórico de 22 cidades de SP e cinco capitais pela projeção de 298 códigos IBGE, 27 UFs e 38 grupos. `data/nfcore-coverage.json` deriva do catálogo e da matriz municipal de evidências do backend `faabio3131/nf-core-v001`, commit `086f7d27e7357155989bd01f3b84248a37836db9` (PR #742, CI pós-merge #4222). Contagens: 128 auditados, 116 aguardando auditoria, 54 rede BR pendente. Nenhum registro é autoridade de runtime ou homologação operacional. Ao atualizar o snapshot, reconciliar com o backend e atualizar a seção estática e os testes de paridade (incluindo o smoke visual); não regenerar a partir de uma fonte histórica nem ativar providers. Merge/publicação exige aprovação específica, pois GitHub Pages publica a main.
