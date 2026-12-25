@@ -12,7 +12,9 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ("index.html", "core-cognitivo.html", "reforma-tributaria.html", "contato.html")
+PAGES = ("index.html", "core-cognitivo.html", "reforma-tributaria.html", "contato.html",
+         "termos.html", "privacidade.html")
+CHECKOUT = "https://app.nfcore.com.br/checkout.html?plan="
 PORTAL = "https://app.nfcore.com.br/"
 WHATSAPP = "https://wa.me/5511978350851"
 
@@ -97,6 +99,8 @@ class TestSiteStructure(unittest.TestCase):
                 self.assertIn(f"<strong>{amount}</strong>", card)
                 self.assertIn(f"<b>{quota} notas/mês</b>", card)
                 self.assertIn("Contratar " + plan, card)
+                self.assertIn(f'href="{CHECKOUT}{plan.lower()}"', card)
+                self.assertIn("Sem cobrança de excedente", card)
                 self.assertNotIn("ilimitad", card.lower())
         self.assertIn(WHATSAPP, html)
         self.assertIn("contratação assistida", html.lower())
@@ -188,6 +192,44 @@ class TestSiteStructure(unittest.TestCase):
         js = (ROOT / "assets" / "site.js").read_text(encoding="utf-8")
         self.assertIn("aria-expanded", js)
         self.assertIn("Escape", js)
+
+
+class TestCommercialBlock2(unittest.TestCase):
+    def test_legal_pages_are_own_and_reflect_the_hard_cap(self) -> None:
+        termos = (ROOT / "termos.html").read_text(encoding="utf-8")
+        self.assertIn("Termos de Uso do NFCore", termos)
+        self.assertIn("bloqueia novas emissões em produção", termos)
+        self.assertIn("Não há cobrança de excedente", termos)
+        for quota in ("300 notas", "1.500 notas", "6.000 notas", "25.000 notas"):
+            self.assertIn(quota, termos)
+        self.assertNotIn("cobrança por nota excedente", termos.lower())
+        privacidade = (ROOT / "privacidade.html").read_text(encoding="utf-8")
+        self.assertIn("Política de Privacidade do NFCore", privacidade)
+        self.assertIn("LGPD", privacidade)
+        for page in PAGES:
+            html = (ROOT / page).read_text(encoding="utf-8")
+            with self.subTest(page=page):
+                self.assertIn('href="termos.html"', html)
+                self.assertIn('href="privacidade.html"', html)
+                self.assertNotIn("fmtecnologiaia.com.br/termos", html)
+                self.assertNotIn("fmtecnologiaia.com.br/privacidade", html)
+
+    def test_robots_and_sitemap_cover_every_page(self) -> None:
+        robots = (ROOT / "robots.txt").read_text(encoding="utf-8")
+        self.assertIn("Sitemap: https://nfcore.com.br/sitemap.xml", robots)
+        sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+        self.assertIn("<loc>https://nfcore.com.br/</loc>", sitemap)
+        for page in PAGES:
+            if page != "index.html":
+                self.assertIn(f"<loc>https://nfcore.com.br/{page}</loc>", sitemap)
+
+    def test_chat_widget_renders_text_only_and_uses_escapes(self) -> None:
+        js = (ROOT / "assets" / "fm-chat-widget.js").read_text(encoding="utf-8")
+        self.assertIn("el.textContent = text", js)
+        self.assertNotIn("el.innerHTML = text", js)
+        self.assertNotIn("✕", js)
+        # Texto exibido usa escapes \uXXXX (seguro com qualquer charset anunciado).
+        self.assertIn(r"Ol\u00e1! Como posso ajudar?", js)
 
 
 if __name__ == "__main__":
