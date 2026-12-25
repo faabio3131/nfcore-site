@@ -3,6 +3,7 @@
 Site estático em GitHub Pages para **https://nfcore.com.br**.
 
 ## Rotas
+- `termos.html` e `privacidade.html`: documentos legais do NFCore;
 - `index.html`: motor fiscal, documentos, IA, segurança, cobertura e planos;
 - `core-cognitivo.html`: Core Cognitivo e Sentinela Normativo;
 - `reforma-tributaria.html`: guia informativo da reforma tributária;
@@ -15,7 +16,12 @@ A estrutura utiliza links relativos, `.nojekyll` e `CNAME` no raiz, sem SPA e se
 - WhatsApp: +55 11 97835-0851
 - E-mail: comercial@fmtecnologiaia.com.br
 
-Planos oficiais mensais: Starter R$ 99 (300 notas), Pro R$ 249 (1.500 notas), Business R$ 590 (6.000 notas) e Enterprise R$ 1.490 (25.000 notas). A partir de 09/11/2026, o caminho principal de contratação é o teste grátis de 14 dias, self-service, em `https://app.nfcore.com.br/trial.html` (sem toque manual: o visitante ativa a própria conta pelo portal). A contratação assistida por WhatsApp continua disponível como alternativa para operações maiores, mas deixou de ser o único caminho. O site não altera billing, gateway, credenciais, emissão ou regras fiscais de produção; nenhum checkout é simulado — os botões "Contratar" e o menu levam ao fluxo real do portal (`trial.html`).
+Planos oficiais mensais: Starter R$ 99 (300 notas, 2 CNPJs), Pro R$ 249 (1.500 notas, 5 CNPJs), Business R$ 590 (6.000 notas, 20 CNPJs) e Enterprise R$ 1.490 (25.000 notas). A cota mensal de notas é um bloqueio: ao atingi-la, novas emissões em produção param até o próximo ciclo ou até o upgrade, sem cobrança de excedente (decisão do proprietário de 25/12/2026). Os botões "Contratar" abrem o checkout do NFCore (`https://app.nfcore.com.br/checkout.html?plan=<plano>`), que cria a aquisição no NFCore e segue para o FM Command e a Cakto. O teste grátis de 14 dias continua em `https://app.nfcore.com.br/trial.html`, e a contratação assistida por WhatsApp continua disponível.
+
+## Páginas legais e indexação (Bloco Comercial 2)
+- `termos.html` e `privacidade.html`: Termos de Uso e Política de Privacidade próprios do NFCore, ligados no rodapé de todas as páginas.
+- `robots.txt` e `sitemap.xml` na raiz, com as seis páginas.
+- `assets/fm-chat-widget.js`: mesma versão do site do Iron Fit Core (#10), que mostra as respostas como texto puro, usa escapes `\uXXXX` e desenha o botão de fechar em SVG.
 
 ## Testes
 ```bash

@@ -15,6 +15,9 @@
  *     whatsappPrefill: "Olá! Vim pelo site do NFCore e quero falar com um atendente."
  *   };
  *
+ * Codificacao: todo texto exibido usa escapes \uXXXX (arquivo seguro mesmo se o servidor
+ * anunciar outro charset). O botao de fechar e um SVG, sem depender de fonte.
+ *
  * Sem apiBase configurado (ou se o backend estiver fora do ar), o widget funciona em modo
  * degradado: mostra uma mensagem explicando e já oferece o botão de WhatsApp real — nunca
  * fica quebrado nem passa impressão de que a automação existe quando não existe.
@@ -27,10 +30,10 @@
   var PRODUCT = CFG.productName || "FM Tecnologia";
   var ACCENT = CFG.accentColor || "#128C7E";
   var AVATAR = (CFG.avatarInitial || PRODUCT.charAt(0) || "F").toUpperCase();
-  var GREETING = CFG.greeting || "Olá! Como posso ajudar?";
+  var GREETING = CFG.greeting || "Ol\u00e1! Como posso ajudar?";
   var API_BASE = (CFG.apiBase || "").replace(/\/$/, "");
   var WA_NUMBER = CFG.whatsappNumber || "";
-  var WA_PREFILL = CFG.whatsappPrefill || ("Olá! Vim pelo site do " + PRODUCT + ".");
+  var WA_PREFILL = CFG.whatsappPrefill || ("Ol\u00e1! Vim pelo site do " + PRODUCT + ".");
   var SESSION_KEY = "fm_chat_session_" + SITE;
 
   function waLink(text) {
@@ -67,7 +70,9 @@
     "display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;}" +
     "#fmchat-head .fmchat-title{font-weight:600;font-size:14px;}" +
     "#fmchat-head .fmchat-sub{font-size:11px;opacity:.85;}" +
-    "#fmchat-close{margin-left:auto;cursor:pointer;background:none;border:none;color:#fff;font-size:18px;opacity:.85;}" +
+    "#fmchat-close{margin-left:auto;cursor:pointer;background:none;border:none;color:#fff;opacity:.85;width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;flex:none;}" +
+    "#fmchat-close:hover,#fmchat-close:focus-visible{opacity:1;background:rgba(255,255,255,.18);}" +
+    "#fmchat-close svg,#fmchat-invite-dismiss svg{display:block;}" +
     "#fmchat-body{flex:1;overflow-y:auto;padding:12px;background:#e9edf0;display:flex;flex-direction:column;gap:8px;}" +
     ".fmchat-msg{max-width:80%;padding:8px 11px;border-radius:9px;font-size:13.5px;line-height:1.35;white-space:pre-wrap;word-wrap:break-word;color:#111;}" +
     ".fmchat-msg.bot{background:#fff;align-self:flex-start;border-top-left-radius:2px;color:#111;}" +
@@ -101,10 +106,10 @@
   document.body.appendChild(btn);
 
   var INVITATIONS = {
-    fm: "Conheça nossas soluções ou fale com nossa equipe.",
-    nfcore: "Precisa de ajuda com emissão fiscal ou quer conhecer o NFCore?",
-    kordena: "Conheça a gestão inteligente para seu restaurante.",
-    ironfit: "Tire dúvidas e descubra como transformar sua academia."
+    fm: "Conhe\u00e7a nossas solu\u00e7\u00f5es ou fale com nossa equipe.",
+    nfcore: "Precisa de ajuda com emiss\u00e3o fiscal ou quer conhecer o NFCore?",
+    kordena: "Conhe\u00e7a a gest\u00e3o inteligente para seu restaurante.",
+    ironfit: "Tire d\u00favidas e descubra como transformar sua academia."
   };
   var INVITATION = CFG.invitation || INVITATIONS[SITE] || "Como podemos ajudar?";
   var INVITE_KEY = "fm_chat_invite_dismissed_" + SITE;
@@ -124,7 +129,7 @@
   inviteDismiss.id = "fmchat-invite-dismiss";
   inviteDismiss.type = "button";
   inviteDismiss.setAttribute("aria-label", "Dispensar convite de atendimento");
-  inviteDismiss.textContent = "×";
+  inviteDismiss.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>';
   invite.appendChild(inviteOpen);
   invite.appendChild(inviteDismiss);
   document.body.appendChild(invite);
@@ -142,9 +147,9 @@
   panel.id = "fmchat-panel";
   panel.innerHTML =
     '<div id="fmchat-head">' +
-      '<div id="fmchat-avatar">' + AVATAR + '</div>' +
-      '<div><div class="fmchat-title">' + PRODUCT + '</div><div class="fmchat-sub">normalmente responde em poucos segundos</div></div>' +
-      '<button id="fmchat-close" aria-label="Fechar">✕</button>' +
+      '<div id="fmchat-avatar"></div>' +
+      '<div><div class="fmchat-title"></div><div class="fmchat-sub">normalmente responde em poucos segundos</div></div>' +
+      '<button id="fmchat-close" type="button" aria-label="Fechar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button>' +
     '</div>' +
     '<div id="fmchat-body"></div>' +
     '<div id="fmchat-foot">' +
@@ -152,6 +157,8 @@
       '<button id="fmchat-send" aria-label="Enviar"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="#fff" d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button>' +
     '</div>';
   document.body.appendChild(panel);
+  panel.querySelector("#fmchat-avatar").textContent = AVATAR;
+  panel.querySelector(".fmchat-title").textContent = PRODUCT;
 
   var body = panel.querySelector("#fmchat-body");
   var input = panel.querySelector("#fmchat-input");
@@ -159,7 +166,8 @@
   function addMsg(text, who) {
     var el = document.createElement("div");
     el.className = "fmchat-msg " + who;
-    el.innerHTML = text;
+    // Texto puro: respostas e mensagens do visitante nunca viram HTML.
+    el.textContent = text;
     body.appendChild(el);
     body.scrollTop = body.scrollHeight;
     return el;
@@ -196,7 +204,7 @@
     var t = document.createElement("div");
     t.className = "fmchat-typing";
     t.id = "fmchat-typing-now";
-    t.textContent = PRODUCT + " está digitando...";
+    t.textContent = PRODUCT + " est\u00e1 digitando...";
     body.appendChild(t);
     body.scrollTop = body.scrollHeight;
   }
@@ -213,7 +221,7 @@
 
     if (!API_BASE) {
       // Modo degradado: sem backend configurado ainda — oferece WhatsApp real, nunca finge automação.
-      addMsg("Ainda não tenho respostas automáticas configuradas aqui, mas posso te colocar direto com a nossa equipe:", "bot");
+      addMsg("Ainda n\u00e3o tenho respostas autom\u00e1ticas configuradas aqui, mas posso te colocar direto com a nossa equipe:", "bot");
       addWaButton(text);
       return;
     }
@@ -230,7 +238,7 @@
       })
       .then(function (data) {
         hideTyping();
-        addMsg(data.reply || "Desculpe, não consegui responder agora.", "bot");
+        addMsg(data.reply || "Desculpe, n\u00e3o consegui responder agora.", "bot");
         if (data.handoff) {
           addWaButton(data.handoff_message || text, "Continuar no WhatsApp com um atendente");
         }
