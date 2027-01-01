@@ -38,15 +38,16 @@
   }
 
   function getSessionId() {
+    var re = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     try {
       var id = window.localStorage.getItem(SESSION_KEY);
-      if (!id) {
-        id = SITE + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
+      if (!id || !re.test(id)) {
+        id = crypto.randomUUID();
         window.localStorage.setItem(SESSION_KEY, id);
       }
       return id;
     } catch (e) {
-      return SITE + "-" + Date.now();
+      return crypto.randomUUID();
     }
   }
 
